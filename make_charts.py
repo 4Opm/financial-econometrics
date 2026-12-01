@@ -1,6 +1,6 @@
 """Generate the README charts from the price data in each project's data/ folder.
 
-The analysis itself was done in Excel (see calculations.xlsx in each folder).
+The analysis itself was done in Excel/gretl (see calculations.xlsx in each folder).
 This script only re-computes the same numbers to draw the charts.
 Usage: python make_charts.py   (requires pandas, numpy, matplotlib)
 """
@@ -123,7 +123,57 @@ def apt():
     plt.close(fig)
 
 
+def remote_work():
+    folder = ROOT / "03-remote-work-eu-regression"
+    d = pd.read_csv(folder / "data" / "eu_2025.csv")
+    y = d["remote_work_pct"].to_numpy()
+    X = np.column_stack([np.ones(len(d)), d["eid_users_pct"], d["digital_skills_pct"],
+                         d["subjective_poverty_pct"]])
+    coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+    fitted = X @ coef
+    hat = np.diag(X @ np.linalg.inv(X.T @ X) @ X.T)
+    h_crit = 2 * X.shape[1] / len(d)  # 2(k+1)/n
+
+    # Chart 1: actual vs fitted
+    fig, ax = plt.subplots(figsize=(7, 5.2))
+    lim = (-5, 55)
+    ax.plot(lim, lim, color=MUTED, linestyle="--", linewidth=1, label="perfect fit")
+    pl = d["code"] == "PL"
+    ax.scatter(fitted[~pl], y[~pl], s=60, color=BLUE, edgecolor="white", linewidth=2, zorder=3)
+    ax.scatter(fitted[pl], y[pl], s=70, color=ORANGE, edgecolor="white", linewidth=2, zorder=4)
+    offsets = {"FI": (6, -10), "RO": (6, -10), "ES": (6, -10), "LV": (-14, -4)}  # avoid overlaps
+    for code, fx, fy in zip(d["code"], fitted, y):
+        ax.annotate(code, (fx, fy), xytext=offsets.get(code, (5, 3)), textcoords="offset points", fontsize=8,
+                    color=INK if code == "PL" else MUTED, fontweight="bold" if code == "PL" else None)
+    ax.set_xlim(lim)
+    ax.set_ylim(lim)
+    ax.set_xlabel("Fitted value Ŷ (%)")
+    ax.set_ylabel("Actual share of employees working remotely (%)")
+    ax.set_title("Actual vs fitted remote work, EU-27, 2025 (R² = 0.747)")
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+    fig.savefig(folder / "img" / "actual_vs_fitted.png", dpi=150)
+    plt.close(fig)
+
+    # Chart 2: leverage by country
+    order = np.argsort(hat)[::-1]
+    fig, ax = plt.subplots(figsize=(9, 3.8))
+    colors = [ORANGE if hat[i] > h_crit else BLUE for i in order]
+    ax.bar(d["code"].to_numpy()[order], hat[order], color=colors, width=0.7)
+    ax.axhline(h_crit, color=MUTED, linestyle="--", linewidth=1)
+    ax.text(len(d) - 0.5, h_crit, f"h* = 2(k+1)/n = {h_crit:.3f}", ha="right", va="bottom",
+            fontsize=9, color=MUTED)
+    ax.set_ylabel("Leverage h")
+    ax.set_title("Leverage of each observation – Greece (EL) is the only leverage point")
+    ax.tick_params(axis="x", labelsize=8)
+    ax.grid(axis="x", visible=False)
+    fig.tight_layout()
+    fig.savefig(folder / "img" / "leverage.png", dpi=150)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     event_study()
     apt()
+    remote_work()
     print("Charts saved to */img/")
