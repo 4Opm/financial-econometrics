@@ -27,4 +27,4 @@ Each project uses real data (Warsaw Stock Exchange, Eurostat), estimates econome
 ## Authors
 - **Jan Woźnica** · [LinkedIn](https://www.linkedin.com/in/jan-wo%C5%BAnica-61b312238/)
 - **Miłosz Świadkowski** – projects 01–02 (*Investment Strategies*, SGGW, 2026)
-- **Kacper Wilkowicz** – project 03 (*Econometrics*, SGGW, 2026)
+- **Kacper Wilkowicz** – project 03 (*Econometrics*, SGGW, 2026) · [GitHub](https://github.com/KWilkowicz)
